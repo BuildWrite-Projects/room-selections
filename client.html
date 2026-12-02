@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Your Selections</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="full">
+<div id="banner"></div>
+<header class="top">
+  <div>
+    <div class="brand" id="title">Your selections</div>
+    <div class="sub" id="sub">Roberts &amp; Associates</div>
+  </div>
+</header>
+<main id="view"><div class="stage"><p class="muted" style="padding:16px">Loading…</p></div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="plan.js"></script>
+<script>
+/* Client page: no login. The code after # in the link identifies one job.
+   Version 1, Step 1: shows the job's plans only; picks come in Step 4. */
+(function () {
+  'use strict';
+  var view = document.getElementById('view');
+  var current = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function message(text) { view.innerHTML = '<div class="stage"><p style="padding:16px">' + esc(text) + '</p></div>'; }
+
+  async function start() {
+    var token = location.hash.replace(/^#/, '').replace(/^t=/, '');
+    if (!/^[0-9a-f]{32,}$/i.test(token)) return message('This link is not complete. Please ask Roberts & Associates to send it again.');
+    var S;
+    try { S = RSStore.create(); } catch (e) { return message(e.message); }
+    if (S.demo) document.getElementById('banner').innerHTML = '<div class="banner">Demo mode</div>';
+    var job;
+    try { job = await S.clientJob(token); }
+    catch (e) { return message('Your selections could not be loaded right now. Please try again in a moment.'); }
+    if (!job) return message('This link is no longer active. Please ask Roberts & Associates for a new link.');
+
+    document.getElementById('title').textContent = job.project_name;
+    document.title = job.project_name + ' – Selections';
+    if (job.client_name) document.getElementById('sub').textContent = 'Selections for ' + job.client_name + ' · Roberts & Associates';
+    var plans = job.plans || [];
+    if (!plans.length) return message('Your plans will appear here soon.');
+
+    view.innerHTML = (plans.length > 1 ? '<div class="tabs" id="tabs"></div>' : '') +
+      '<div class="planbar"><div class="name" id="pname"></div><button class="btn small" id="fit">Fit</button></div>' +
+      '<div class="stage" id="stage"><div class="hint">Drag to move · pinch to zoom</div></div>';
+    function show(i) {
+      if (current) current.destroy();
+      current = PlanView.create(document.getElementById('stage'), plans[i]);
+      document.getElementById('pname').textContent = plans[i].name;
+      var tabs = document.querySelectorAll('#tabs .btn');
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle('on', k === i);
+    }
+    if (plans.length > 1) {
+      document.getElementById('tabs').innerHTML = plans.map(function (p, i) {
+        return '<button class="btn small" data-i="' + i + '">' + esc(p.name) + '</button>';
+      }).join('');
+      document.getElementById('tabs').onclick = function (e) {
+        var b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i);
+      };
+    }
+    document.getElementById('fit').onclick = function () { if (current) current.fit(); };
+    show(0);
+  }
+  // A different link code means a different job: start fresh.
+  window.addEventListener('hashchange', function () { location.reload(); });
+  start();
+})();
+</script>
+</body>
+</html>
