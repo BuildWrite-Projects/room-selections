@@ -34,6 +34,7 @@
 
     return {
       demo: false,
+      client: function () { return sb; },   // for the shared Feedback button
 
       getSession: async function () { return (await sb.auth.getSession()).data.session; },
       onAuth: function (cb) { sb.auth.onAuthStateChange(function (_ev, s) { cb(s); }); },

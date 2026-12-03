@@ -50,6 +50,9 @@
     try { S = RSStore.create(); }
     catch (e) { view.innerHTML = errorBox(e.message); return; }
     if (S.demo) $('#banner').innerHTML = '<div class="banner">Demo mode: pretend data kept in this browser only. Nothing is saved to the database.</div>';
+    // Shared Feedback button (same feedback.js as Job Book, Field Measure, Receipt Run).
+    if (window.BWFeedback) BWFeedback.mount({ app: 'room-selections', into: $('header.top'), before: $('#account'),
+      client: function () { return S.client ? S.client() : null; }, version: '2026-12-02' });
     try { session = await S.getSession(); } catch (e) { session = null; }
     S.onAuth(function (s) { var was = !!session; session = s; if (!!s !== was) route(); });
     window.addEventListener('hashchange', route);
